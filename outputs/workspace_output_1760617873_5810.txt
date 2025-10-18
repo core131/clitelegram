@@ -1,0 +1,4 @@
+-rw-r--r-- 1 root root 7.0K Oct 16 12:29 DEPLOYMENT_GUIDE.md
+-rw-r--r-- 1 root root 8.6K Oct 16 12:31 PROJECT_COMPLETE.md
+-rw-r--r-- 1 root root  23K Oct 16 12:28 me-cli-telegram-bot.zip
+-rw-r--r-- 1 root root 1008 Oct 16 12:27 todo.md

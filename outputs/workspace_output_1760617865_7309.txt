@@ -1,0 +1,17 @@
+total 88K
+drwxr-xr-x 3 root root 4.0K Oct 16 12:28 .
+drwxr-xr-x 5 root root  187 Oct 16 12:31 ..
+-rw-r--r-- 1 root root  374 Oct 16 12:21 .env.example
+-rw-r--r-- 1 root root  405 Oct 16 12:25 .gitignore
+-rw-r--r-- 1 root root  428 Oct 16 12:24 Dockerfile
+-rw-r--r-- 1 root root 7.6K Oct 16 12:26 INSTALL.md
+-rw-r--r-- 1 root root 2.6K Oct 16 12:27 QUICK_START.md
+-rw-r--r-- 1 root root 5.8K Oct 16 12:25 README.md
+-rw-r--r-- 1 root root 6.8K Oct 16 12:28 SUMMARY.md
+-rw-r--r-- 1 root root  18K Oct 16 12:24 bot.py
+-rw-r--r-- 1 root root  895 Oct 16 12:21 config.py
+-rw-r--r-- 1 root root 8.0K Oct 16 12:22 database.py
+-rwxr-xr-x 1 root root 2.8K Oct 16 12:24 deploy.sh
+-rw-r--r-- 1 root root  328 Oct 16 12:24 docker-compose.yml
+-rw-r--r-- 1 root root  128 Oct 16 12:20 requirements.txt
+drwxr-xr-x 2 root root   67 Oct 16 12:25 utils

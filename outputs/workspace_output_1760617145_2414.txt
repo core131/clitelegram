@@ -1,0 +1,150 @@
+import json
+import sys
+
+import requests
+from app.service.auth import AuthInstance
+from app.client.engsel import get_family, get_package, get_addons, get_package_details, send_api_request
+from app.service.bookmark import BookmarkInstance
+from app.client.purchase import settlement_bounty, settlement_loyalty
+from app.menus.util import clear_screen, pause, display_html
+from app.client.qris import show_qris_payment
+from app.client.ewallet import show_multipayment
+from app.client.balance import settlement_balance
+from app.type_dict import PaymentItem
+from app.menus.purchase import purchase_n_times
+
+
+def show_package_details(api_key, tokens, package_option_code, is_enterprise, option_order = -1):
+    clear_screen()
+    print("-------------------------------------------------------")
+    print("Detail Paket")
+    print("-------------------------------------------------------")
+    package = get_package(api_key, tokens, package_option_code)
+    # print(f"[SPD-202]:\n{json.dumps(package, indent=1)}")
+    if not package:
+        print("Failed to load package details.")
+        pause()
+        return False
+
+    price = package["package_option"]["price"]
+    detail = display_html(package["package_option"]["tnc"])
+    validity = package["package_option"]["validity"]
+
+    option_name = package.get("package_option", {}).get("name","") #Vidio
+    family_name = package.get("package_family", {}).get("name","") #Unlimited Turbo
+    variant_name = package.get("package_detail_variant", "").get("name","") #For Xtra Combo
+    option_name = package.get("package_option", {}).get("name","") #Vidio
+    
+    title = f"{family_name} - {variant_name} - {option_name}".strip()
+    
+    token_confirmation = package["token_confirmation"]
+    ts_to_sign = package["timestamp"]
+    payment_for = package["package_family"]["payment_for"]
+    
+    payment_items = [
+        PaymentItem(
+            item_code=package_option_code,
+            product_type="",
+            item_price=price,
+            item_name=f"{variant_name} {option_name}".strip(),
+            tax=0,
+            token_confirmation=token_confirmation,
+        )
+    ]
+    
+    print("-------------------------------------------------------")
+    print(f"Nama: {title}")
+    print(f"Harga: Rp {price}")
+    print(f"Payment For: {payment_for}")
+    print(f"Masa Aktif: {validity}")
+    print(f"Point: {package['package_option']['point']}")
+    print(f"Plan Type: {package['package_family']['plan_type']}")
+    print("-------------------------------------------------------")
+    benefits = package["package_option"]["benefits"]
+    if benefits and isinstance(benefits, list):
+        print("Benefits:")
+        for benefit in benefits:
+            print("-------------------------------------------------------")
+            print(f" Name: {benefit['name']}")
+            print(f"  Item id: {benefit['item_id']}")
+            data_type = benefit['data_type']
+            if data_type == "VOICE" and benefit['total'] > 0:
+                print(f"  Total: {benefit['total']/60} menit")
+            elif data_type == "TEXT" and benefit['total'] > 0:
+                print(f"  Total: {benefit['total']} SMS")
+            elif data_type == "DATA" and benefit['total'] > 0:
+                if benefit['total'] > 0:
+                    quota = int(benefit['total'])
+                    # It is in byte, make it in GB
+                    if quota >= 1_000_000_000:
+                        quota_gb = quota / (1024 ** 3)
+                        print(f"  Quota: {quota_gb:.2f} GB")
+                    elif quota >= 1_000_000:
+                        quota_mb = quota / (1024 ** 2)
+                        print(f"  Quota: {quota_mb:.2f} MB")
+                    elif quota >= 1_000:
+                        quota_kb = quota / 1024
+                        print(f"  Quota: {quota_kb:.2f} KB")
+                    else:
+                        print(f"  Total: {quota}")
+            elif data_type not in ["DATA", "VOICE", "TEXT"]:
+                print(f"  Total: {benefit['total']} ({data_type})")
+            
+            if benefit["is_unlimited"]:
+                print("  Unlimited: Yes")
+    print("-------------------------------------------------------")
+    addons = get_addons(api_key, tokens, package_option_code)
+    
+
+    bonuses = addons.get("bonuses", [])
+    
+    # Pick 1st bonus if available, need more testing
+    # if len(bonuses) > 0:
+    #     payment_items.append(
+    #         PaymentItem(
+    #             item_code=bonuses[0]["package_option_code"],
+    #             product_type="",
+    #             item_price=0,
+    #             item_name=bonuses[0]["name"],
+    #             tax=0,
+    #             token_confirmation="",
+    #         )
+    #     )
+    
+    # Pick all bonuses, need more testing
+    # for bonus in bonuses:
+    #     payment_items.append(
+    #         PaymentItem(
+    #             item_code=bonus["package_option_code"],
+    #             product_type="",
+    #             item_price=0,
+    #             item_name=bonus["name"],
+    #             tax=0,
+    #             token_confirmation="",
+    #         )
+    #     )
+
+    print(f"Addons:\n{json.dumps(addons, indent=2)}")
+    print("-------------------------------------------------------")
+    print(f"SnK MyXL:\n{detail}")
+    print("-------------------------------------------------------")
+    
+    in_package_detail_menu = True
+    while in_package_detail_menu:
+        print("Options:")
+        print("1. Beli dengan Pulsa")
+        print("2. Beli dengan E-Wallet")
+        print("3. Bayar dengan QRIS")
+        print("4. Pulsa + Decoy XCP")
+        print("5. Pulsa + Decoy XCP V2")
+        print("6. Pulsa N kali")
+        print("7. QRIS + Decoy Edu")
+        
+        # Sometimes payment_for is empty, so we set default to BUY_PACKAGE
+        if payment_for == "":
+            payment_for = "BUY_PACKAGE"
+        
+        if payment_for == "REDEEM_VOUCHER":
+            print("B. Ambil sebagai bonus (jika tersedia)")
+            print("L. Beli dengan Poin (jika tersedia)")
+        
